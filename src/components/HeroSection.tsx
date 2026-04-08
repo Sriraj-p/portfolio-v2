@@ -87,10 +87,22 @@ export function HeroSection() {
           initial={{ opacity: 0, x: -20 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ duration: 0.6, delay: 0.3 }}
-          className="flex items-center gap-4 mb-12"
+          className="flex items-center gap-4 mb-8"
         >
           <span className="section-label">Portfolio 2025</span>
           <div className="h-px flex-1 max-w-16 bg-white/10" />
+        </motion.div>
+
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, delay: 0.35 }}
+          className="inline-flex items-center gap-3 rounded-full border border-white/10 bg-white/5 px-4 py-2 mb-10"
+        >
+          <span className="w-2 h-2 rounded-full bg-[#f1c98f]" />
+          <span className="text-[0.65rem] uppercase tracking-[0.2em] text-white/55">
+            Scroll to spin the segmented wheel
+          </span>
         </motion.div>
 
         {/* Main headline */}
@@ -115,7 +127,7 @@ export function HeroSection() {
               Master's in AI & ML
             </p>
             <p className="text-white/40 text-base md:text-lg font-light tracking-wide">
-              Full-Stack Architect
+              Full-Stack Architect with a retro motion system
             </p>
           </div>
 

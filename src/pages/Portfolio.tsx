@@ -5,10 +5,12 @@ import { ExperienceLog } from "../components/ExperienceLog";
 import { ContactSection } from "../components/ContactSection";
 import { FloatingNav } from "../components/FloatingNav";
 import { MagneticCursor } from "../components/MagneticCursor";
+import { RetroBackdrop } from "../components/RetroBackdrop";
 
 export function Portfolio() {
   return (
     <>
+      <RetroBackdrop />
       <MagneticCursor />
       <div className="noise-overlay" />
       <FloatingNav />
