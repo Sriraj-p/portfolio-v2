@@ -1,86 +1,125 @@
-import { useEffect, useRef, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 
-const FULL_SEGMENTS = 12;
-const HALF_SEGMENTS = 4;
+const sections = [
+  { id: "projects", label: "Projects" },
+  { id: "edge", label: "Edge" },
+  { id: "experience", label: "Experience" },
+  { id: "contact", label: "Contact" },
+];
+
+const segmentAngle = 180 / sections.length;
 
 export function RetroBackdrop() {
-  const frameRef = useRef<HTMLDivElement>(null);
-  const scrollState = useRef({
-    target: 0,
-    current: 0,
-    previous: 0,
-  });
+  const shellRef = useRef<HTMLElement | null>(null);
+  const rotationRef = useRef(0);
+  const targetRotationRef = useRef(0);
+  const activeIndexRef = useRef(0);
+  const [activeIndex, setActiveIndex] = useState(0);
 
   useEffect(() => {
-    const frame = frameRef.current;
-    if (!frame) return;
+    const shell = shellRef.current;
+    if (!shell) return;
 
     let rafId = 0;
+    let sectionOffsets: number[] = [];
 
-    const maxScroll = () =>
-      Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    const measureSections = () => {
+      sectionOffsets = sections
+        .map((section) => document.getElementById(section.id))
+        .filter((node): node is HTMLElement => Boolean(node))
+        .map((node) => node.getBoundingClientRect().top + window.scrollY);
+    };
 
-    const syncTarget = () => {
-      scrollState.current.target = window.scrollY / maxScroll();
+    const recompute = () => {
+      const anchor = window.scrollY + window.innerHeight * 0.42;
+
+      if (!sectionOffsets.length) {
+        measureSections();
+      }
+
+      if (!sectionOffsets.length) {
+        return;
+      }
+
+      let progress = 0;
+      let nextIndex = sectionOffsets.length - 1;
+
+      if (anchor <= sectionOffsets[0]) {
+        progress = 0;
+        nextIndex = 0;
+      } else if (anchor >= sectionOffsets[sectionOffsets.length - 1]) {
+        progress = sections.length - 1;
+        nextIndex = sections.length - 1;
+      } else {
+        for (let i = 0; i < sectionOffsets.length - 1; i += 1) {
+          const start = sectionOffsets[i];
+          const end = sectionOffsets[i + 1];
+          if (anchor >= start && anchor < end) {
+            const span = Math.max(1, end - start);
+            const t = (anchor - start) / span;
+            progress = i + t;
+            nextIndex = t > 0.5 ? i + 1 : i;
+            break;
+          }
+        }
+      }
+
+      targetRotationRef.current = -progress * segmentAngle;
+
+      if (activeIndexRef.current !== nextIndex) {
+        activeIndexRef.current = nextIndex;
+        setActiveIndex(nextIndex);
+      }
     };
 
     const tick = () => {
-      const state = scrollState.current;
-      state.current += (state.target - state.current) * 0.08;
+      recompute();
 
-      const delta = state.current - state.previous;
-      state.previous = state.current;
-
-      const wheelRotation = state.current * -420;
-      const driftX = Math.sin(state.current * Math.PI * 2) * 42;
-      const driftY = Math.cos(state.current * Math.PI * 3) * 26;
-      const glowX = 50 + Math.sin(state.current * Math.PI * 1.25) * 12;
-      const glowY = 42 + Math.cos(state.current * Math.PI * 1.5) * 14;
-      const glowStrength = 0.16 + Math.min(0.26, Math.abs(delta) * 7);
-
-      frame.style.setProperty("--scroll-progress", state.current.toFixed(4));
-      frame.style.setProperty("--wheel-rotation", `${wheelRotation}deg`);
-      frame.style.setProperty("--wheel-drift-x", `${driftX}px`);
-      frame.style.setProperty("--wheel-drift-y", `${driftY}px`);
-      frame.style.setProperty("--glow-x", `${glowX}%`);
-      frame.style.setProperty("--glow-y", `${glowY}%`);
-      frame.style.setProperty("--glow-strength", `${glowStrength}`);
+      rotationRef.current += (targetRotationRef.current - rotationRef.current) * 0.08;
+      shell.style.setProperty("--dial-rotation", `${rotationRef.current}deg`);
 
       rafId = window.requestAnimationFrame(tick);
     };
 
-    syncTarget();
-    window.addEventListener("scroll", syncTarget, { passive: true });
-    window.addEventListener("resize", syncTarget);
+    measureSections();
+    recompute();
+    window.addEventListener("scroll", recompute, { passive: true });
+    window.addEventListener("resize", measureSections);
     rafId = window.requestAnimationFrame(tick);
 
     return () => {
-      window.removeEventListener("scroll", syncTarget);
-      window.removeEventListener("resize", syncTarget);
+      window.removeEventListener("scroll", recompute);
+      window.removeEventListener("resize", measureSections);
       window.cancelAnimationFrame(rafId);
     };
   }, []);
 
-  return (
-    <div ref={frameRef} className="retro-backdrop" aria-hidden="true">
-      <div className="retro-backdrop__base" />
-      <div className="retro-backdrop__glow retro-backdrop__glow--left" />
-      <div className="retro-backdrop__glow retro-backdrop__glow--right" />
-      <div className="retro-backdrop__beam retro-backdrop__beam--one" />
-      <div className="retro-backdrop__beam retro-backdrop__beam--two" />
-      <div className="retro-backdrop__grain" />
+  const shellStyle = {
+    "--segment-angle": `${segmentAngle}deg`,
+  } as CSSProperties;
 
-      <div className="retro-wheel-shell">
-        <div
-          className="retro-wheel retro-wheel--outer"
-          style={{ "--segment-count": FULL_SEGMENTS } as CSSProperties}
-        />
-        <div
-          className="retro-wheel retro-wheel--semi"
-          style={{ "--segment-count": HALF_SEGMENTS } as CSSProperties}
-        />
-        <div className="retro-wheel__hub" />
+  return (
+    <aside ref={shellRef} className="retro-dial" style={shellStyle} aria-hidden="true">
+      <div className="retro-dial__panel">
+        <div className="retro-dial__surface" />
+        <div className="retro-dial__inner-ring" />
+        <div className="retro-dial__core" />
       </div>
-    </div>
+
+      <div className="retro-dial__labels">
+        {sections.map((section, index) => {
+          const angle = 112.5 + index * segmentAngle;
+          return (
+            <div
+              key={section.id}
+              className={`retro-dial__label ${activeIndex === index ? "is-active" : ""}`}
+              style={{ "--label-angle": `${angle}deg` } as CSSProperties}
+            >
+              <span>{section.label}</span>
+            </div>
+          );
+        })}
+      </div>
+    </aside>
   );
 }
